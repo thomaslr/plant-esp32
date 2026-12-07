@@ -4,6 +4,13 @@ All notable changes to the Plant ESP32 firmware and web dashboard will be docume
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.61] - 2026-12-07
+
+### 🐛 Bug Fixes
+- **Daily Watering Limit Display**: Fixed a startup race condition where `#pump-daily` briefly showed the fallback `93s` max until the next 60s poll or tab switch (`app.js`). Added `daily_max_sec` to `PumpView` in `/api/status` (`api.rs`, `web.rs`) and re-rendered pump status immediately whenever config is loaded or saved.
+
+---
+
 ## [0.2.60] - 2026-11-26
 
 ### 🌐 Reliable Web UI Delivery & Distinct HTTP Activity LED

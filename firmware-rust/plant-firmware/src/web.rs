@@ -158,6 +158,7 @@ pub fn create_web_server(
                 active: app.safety.is_pump_active(),
                 runtime_sec: app.safety.active_runtime_sec(now_ms),
                 daily_used_sec: app.safety.daily_runtime_sec(),
+                daily_max_sec: app.config.safety.daily_watering_limit.max_seconds_per_day,
                 cooldown_remaining_sec: app.safety.seconds_until_next_allowed(now_ms),
                 status_message: app.safety.last_inhibit_reason().to_string(),
                 last_watered_ago_sec,

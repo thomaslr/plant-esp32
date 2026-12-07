@@ -2,7 +2,9 @@
 let ws = null;
 let pollTimer = null;
 let appConfig = null;
+let appConfigLoaded = false;
 let lastTelemetry = null;
+let lastPumpStatus = null;
 
 // Default config fallback if /api/config is delayed
 const DEFAULT_CONFIG = {
@@ -407,9 +409,13 @@ async function fetchConfig() {
         if (!res.ok) throw new Error("HTTP " + res.status);
         const cfg = await res.json();
         appConfig = cfg;
+        appConfigLoaded = true;
         renderAllDialZones();
         if (lastTelemetry) {
             updateTelemetryUI(lastTelemetry);
+        }
+        if (lastPumpStatus) {
+            updatePumpStatusUI(lastPumpStatus);
         }
         loadConfigToForm();
     } catch (err) {
@@ -1117,8 +1123,10 @@ async function handleConfigSubmit(e) {
         Object.assign(appConfig.wifi, patch.wifi);
 
         // Immediately redraw dashboard dials with new zone thresholds
+        appConfigLoaded = true;
         renderAllDialZones();
         if (lastTelemetry) updateTelemetryUI(lastTelemetry);
+        if (lastPumpStatus) updatePumpStatusUI(lastPumpStatus);
         loadConfigToForm();
 
         const hostnameChanged = oldHostname && patch.system && patch.system.hostname && (oldHostname !== patch.system.hostname);
@@ -1728,6 +1736,32 @@ function updateTelemetryUI(t) {
     }
 }
 
+function updatePumpStatusUI(pump) {
+    if (!pump) return;
+    lastPumpStatus = pump;
+    document.getElementById('pump-inhibit-reason').innerText = pump.status_message || 'Normal';
+    const lastWateredElem = document.getElementById('pump-last-watered');
+    if (lastWateredElem) {
+        lastWateredElem.innerText = pump.last_watered_text || 'None since boot';
+    }
+    document.getElementById('pump-cooldown').innerText = `${pump.cooldown_remaining_sec}s`;
+    const maxDaily = (appConfigLoaded && appConfig && appConfig.safety && appConfig.safety.daily_watering_limit)
+        ? appConfig.safety.daily_watering_limit.max_seconds_per_day
+        : (pump.daily_max_sec !== undefined ? pump.daily_max_sec : DEFAULT_CONFIG.safety.daily_watering_limit.max_seconds_per_day);
+    document.getElementById('pump-daily').innerText = `${pump.daily_used_sec}s / ${maxDaily}s max`;
+    const quietElem = document.getElementById('pump-quiet-hours');
+    if (quietElem) {
+        quietElem.innerText = pump.quiet_hours_text || 'Disabled';
+        if (pump.quiet_hours_active) {
+            quietElem.style.color = '#f59e0b';
+            quietElem.style.fontWeight = '600';
+        } else {
+            quietElem.style.color = 'inherit';
+            quietElem.style.fontWeight = 'normal';
+        }
+    }
+}
+
 function updateFullStatusUI(data) {
     if (data.sensors) {
         updateTelemetryUI({
@@ -1737,27 +1771,7 @@ function updateFullStatusUI(data) {
     }
 
     if (data.pump) {
-        document.getElementById('pump-inhibit-reason').innerText = data.pump.status_message || 'Normal';
-        const lastWateredElem = document.getElementById('pump-last-watered');
-        if (lastWateredElem) {
-            lastWateredElem.innerText = data.pump.last_watered_text || 'None since boot';
-        }
-        document.getElementById('pump-cooldown').innerText = `${data.pump.cooldown_remaining_sec}s`;
-        const maxDaily = (appConfig && appConfig.safety && appConfig.safety.daily_watering_limit)
-            ? appConfig.safety.daily_watering_limit.max_seconds_per_day
-            : 93;
-        document.getElementById('pump-daily').innerText = `${data.pump.daily_used_sec}s / ${maxDaily}s max`;
-        const quietElem = document.getElementById('pump-quiet-hours');
-        if (quietElem) {
-            quietElem.innerText = data.pump.quiet_hours_text || 'Disabled';
-            if (data.pump.quiet_hours_active) {
-                quietElem.style.color = '#f59e0b';
-                quietElem.style.fontWeight = '600';
-            } else {
-                quietElem.style.color = 'inherit';
-                quietElem.style.fontWeight = 'normal';
-            }
-        }
+        updatePumpStatusUI(data.pump);
     }
 
     // Host & System Info

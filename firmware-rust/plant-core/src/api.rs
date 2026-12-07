@@ -99,6 +99,7 @@ pub struct PumpView {
     pub active: bool,
     pub runtime_sec: u32,
     pub daily_used_sec: u32,
+    pub daily_max_sec: u32,
     pub cooldown_remaining_sec: u32,
     pub status_message: String,
     pub last_watered_ago_sec: Option<u32>,
@@ -321,6 +322,7 @@ mod tests {
                 active: false,
                 runtime_sec: 0,
                 daily_used_sec: 20,
+                daily_max_sec: 63,
                 cooldown_remaining_sec: 120,
                 status_message: "Stopped: Target duration or safety runtime reached".into(),
                 last_watered_ago_sec: Some(180),
@@ -341,6 +343,7 @@ mod tests {
         assert_eq!(v["pump"]["status_message"], "Stopped: Target duration or safety runtime reached");
         assert_eq!(v["pump"]["cooldown_remaining_sec"], 120);
         assert_eq!(v["pump"]["daily_used_sec"], 20);
+        assert_eq!(v["pump"]["daily_max_sec"], 63);
         assert_eq!(v["pump"]["active"], false);
         assert_eq!(v["pump"]["quiet_hours_active"], false);
         assert_eq!(v["pump"]["quiet_hours_text"], "Inactive (22:00 - 09:00)");
